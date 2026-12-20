@@ -10,6 +10,7 @@ use App\Models\EmailTemplate;
 use App\Models\MailDomain;
 use App\Models\Message;
 use App\Models\User;
+use App\Services\MailtrapMailService;
 use App\Services\ResendMailService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -132,6 +133,7 @@ class InboxController extends Controller
         }
 
         $resendEnabled = ResendMailService::isConfigured();
+        $mailtrapEnabled = MailtrapMailService::isConfigured();
         $activeDomainCanSend = $activeAddress ? MailDomain::canDomainSend($activeAddress->domain) : false;
 
         $catQuery = ContactCategory::query()->withCount('contacts')->orderBy('name');
@@ -154,8 +156,9 @@ class InboxController extends Controller
             'sentCount' => $sentCount,
             'draftCount' => $draftCount,
             'resendEnabled' => $resendEnabled,
+            'mailtrapEnabled' => $mailtrapEnabled,
             'activeDomainCanSend' => $activeDomainCanSend,
-            'canSendFromActiveDomain' => $resendEnabled && $activeDomainCanSend,
+            'canSendFromActiveDomain' => ($resendEnabled || $mailtrapEnabled) && $activeDomainCanSend,
             'contactCategories' => $catQuery->get(),
             'contacts' => $contactQuery->get(['id', 'email', 'name', 'organization', 'position', 'phone']),
             'emailTemplates' => $tplQuery->get(['id', 'name', 'subject', 'body']),
@@ -283,7 +286,9 @@ class InboxController extends Controller
         foreach ($address->messages as $msg) {
             foreach ($msg->attachments as $att) {
                 Storage::disk($disk)->delete($att->storage_path);
+                $att->delete();
             }
+            $msg->delete();
         }
 
         $address->delete();
@@ -494,10 +499,12 @@ class InboxController extends Controller
             ];
         }
 
+        $mailtrapCfg = MailtrapMailService::resolveConfig();
         $resendCfg = ResendMailService::resolveConfig();
+        $useMailtrap = $mailtrapCfg['enabled'] && $mailtrapCfg['api_key'] !== '';
         $fromAddress = $address->full_address;
-        $fromName = $resendCfg['default_from_name'] !== ''
-            ? $resendCfg['default_from_name']
+        $fromName = ($useMailtrap ? $mailtrapCfg['default_from_name'] : $resendCfg['default_from_name']) !== ''
+            ? ($useMailtrap ? $mailtrapCfg['default_from_name'] : $resendCfg['default_from_name'])
             : ($address->label ?: '');
         $fromHeader = $fromName !== '' ? "{$fromName} <{$fromAddress}>" : $fromAddress;
 
@@ -523,7 +530,10 @@ class InboxController extends Controller
                     $sendPayload['attachments'] = $resendAttachments;
                 }
 
-                $result = $resend->send($sendPayload);
+                $provider = $useMailtrap ? 'mailtrap' : 'resend';
+                $result = $useMailtrap
+                    ? app(MailtrapMailService::class)->send($sendPayload)
+                    : $resend->send($sendPayload);
 
                 $now = now();
                 $message = Message::query()->create([
@@ -531,6 +541,7 @@ class InboxController extends Controller
                     'direction' => Message::DIRECTION_OUTBOUND,
                     'idempotency_key' => hash('sha256', 'outbound:'.Str::uuid()->toString()),
                     'provider_message_id' => $result['id'],
+                    'provider' => $provider,
                     'from_addr' => $fromAddress,
                     'to_addr' => $toEmail,
                     'subject' => $renderedSubject,

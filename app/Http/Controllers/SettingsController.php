@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Address;
 use App\Models\MailDomain;
+use App\Models\Message;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\MailtrapMailService;
 use App\Services\ResendMailService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +28,7 @@ class SettingsController extends Controller
             'users' => redirect()->route('settings.users'),
             'domains' => redirect()->route('settings.domains'),
             'resend' => redirect()->route('settings.resend'),
+            'mailtrap' => redirect()->route('settings.mailtrap'),
             default => redirect()->route('settings.sso'),
         };
     }
@@ -48,6 +51,11 @@ class SettingsController extends Controller
     public function resend(): View
     {
         return $this->renderPage('resend');
+    }
+
+    public function mailtrap(): View
+    {
+        return $this->renderPage('mailtrap');
     }
 
     public function updateResend(Request $request): RedirectResponse
@@ -76,6 +84,55 @@ class SettingsController extends Controller
         return redirect()
             ->route('settings.resend')
             ->with('toast', 'Pengaturan Resend API berhasil disimpan.');
+    }
+
+    public function updateMailtrap(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'enabled' => ['nullable', 'boolean'],
+            'api_key' => ['nullable', 'string', 'max:255'],
+            'clear_api_key' => ['nullable', 'boolean'],
+            'inbox_id' => ['nullable', 'string', 'max:64'],
+            'default_from_name' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $pairs = [
+            'mailtrap.enabled' => $request->boolean('enabled') ? '1' : '0',
+            'mailtrap.inbox_id' => trim((string) ($validated['inbox_id'] ?? '')),
+            'mailtrap.default_from_name' => trim((string) ($validated['default_from_name'] ?? '')),
+        ];
+
+        $typedKey = trim((string) ($validated['api_key'] ?? ''));
+        if ($request->boolean('clear_api_key')) {
+            $pairs['mailtrap.api_key'] = '';
+        } elseif ($typedKey !== '') {
+            $pairs['mailtrap.api_key'] = $typedKey;
+        }
+
+        Setting::setMany($pairs, 0);
+
+        return redirect()
+            ->route('settings.mailtrap')
+            ->with('toast', 'Pengaturan Mailtrap API berhasil disimpan.');
+    }
+
+    public function testMailtrap(Request $request, MailtrapMailService $mailtrap): JsonResponse
+    {
+        $validated = $request->validate([
+            'api_key' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        try {
+            $result = $mailtrap->testConnection($validated['api_key'] ?? null);
+
+            return response()->json($result, $result['ok'] ? 200 : 422);
+        } catch (Throwable $e) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Error menghubungi server Mailtrap: '.$e->getMessage(),
+                'inboxes' => [],
+            ], 502);
+        }
     }
 
     public function testResend(Request $request, ResendMailService $resend): JsonResponse
@@ -144,6 +201,30 @@ class SettingsController extends Controller
             });
 
         $resendCfg = ResendMailService::resolveConfig();
+        $mailtrapCfg = MailtrapMailService::resolveConfig();
+
+        $sentByProvider = Message::query()
+            ->select('provider', DB::raw('count(*) as total'))
+            ->where('direction', Message::DIRECTION_OUTBOUND)
+            ->groupBy('provider')
+            ->pluck('total', 'provider')
+            ->toArray();
+        $failedByProvider = Message::query()
+            ->select('provider', DB::raw('count(*) as total'))
+            ->whereNotNull('provider_error')
+            ->groupBy('provider')
+            ->pluck('total', 'provider')
+            ->toArray();
+        $mailtrapMonthly = Message::query()
+            ->where('provider', 'mailtrap')
+            ->where('direction', Message::DIRECTION_OUTBOUND)
+            ->where('sent_at', '>=', now()->subDays(30))
+            ->count();
+        $resendMonthly = Message::query()
+            ->where('provider', 'resend')
+            ->where('direction', Message::DIRECTION_OUTBOUND)
+            ->where('sent_at', '>=', now()->subDays(30))
+            ->count();
 
         return view('settings', [
             'activeNav' => 'settings.'.$tab,
@@ -165,6 +246,21 @@ class SettingsController extends Controller
                 'has_api_key' => $resendCfg['api_key'] !== '',
                 'masked_api_key' => $resendCfg['api_key'] !== '' ? '••••'.substr($resendCfg['api_key'], -4) : '',
                 'default_from_name' => $resendCfg['default_from_name'],
+            ],
+            'mailtrapSettings' => [
+                'enabled' => $mailtrapCfg['enabled'],
+                'has_api_key' => $mailtrapCfg['api_key'] !== '',
+                'masked_api_key' => $mailtrapCfg['api_key'] !== '' ? '••••'.substr($mailtrapCfg['api_key'], -4) : '',
+                'inbox_id' => $mailtrapCfg['inbox_id'],
+                'default_from_name' => $mailtrapCfg['default_from_name'],
+            ],
+            'providerUsage' => [
+                'resend_monthly' => $resendMonthly,
+                'mailtrap_monthly' => $mailtrapMonthly,
+                'sent_resend' => $sentByProvider['resend'] ?? 0,
+                'sent_mailtrap' => $sentByProvider['mailtrap'] ?? 0,
+                'failed_resend' => $failedByProvider['resend'] ?? 0,
+                'failed_mailtrap' => $failedByProvider['mailtrap'] ?? 0,
             ],
             'users' => $users,
             'userStats' => $userStats,

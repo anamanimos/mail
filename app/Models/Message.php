@@ -6,10 +6,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Message extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     public const DIRECTION_INBOUND = 'inbound';
 
@@ -23,6 +24,8 @@ class Message extends Model
         'idempotency_key',
         'message_id',
         'provider_message_id',
+        'provider',
+        'provider_error',
         'from_addr',
         'to_addr',
         'subject',

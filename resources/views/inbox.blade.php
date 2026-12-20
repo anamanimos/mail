@@ -6,12 +6,6 @@
 
 @push('styles')
 <style>
-  .tm-top-card {
-    padding: 18px 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
   .tm-active-bar {
     display: flex;
     align-items: center;
@@ -261,106 +255,36 @@
 </style>
 @endpush
 
+@push('topbar_right')
+  @if ($activeAddress)
+    <button
+      type="button"
+      class="tm-btn-secondary tm-btn-sm"
+      id="btn-copy-address"
+      data-copy="{{ $activeAddress->full_address }}"
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      <span>Salin Alamat</span>
+    </button>
+
+    <button type="button" class="tm-btn-secondary tm-btn-sm" id="btn-refresh-inbox" title="Muat ulang kotak masuk">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      <span>Refresh</span>
+    </button>
+
+    <form method="POST" action="{{ route('addresses.destroy', $activeAddress) }}" data-confirm="Hapus alamat {{ $activeAddress->full_address }} beserta semua email di dalamnya?" style="display:inline;">
+      @csrf
+      @method('DELETE')
+      <button type="submit" class="tm-btn-secondary tm-btn-sm tm-btn-danger">Hapus Alamat</button>
+    </form>
+  @endif
+@endpush
+
 @section('sidebar_extra')
 @endsection
 
 @section('content')
-  <!-- Address Bar & Active Identity Card -->
-  <div class="card tm-top-card">
-    @if ($activeAddress)
-      <div class="tm-active-bar">
-        <div class="tm-active-identity">
-          <span class="tm-active-email">{{ $activeAddress->full_address }}</span>
-          <span class="tm-pill is-green">Permanen</span>
-          @if ($activeAddress->label)
-            <span class="tm-pill is-muted">{{ $activeAddress->label }}</span>
-          @endif
-          <span class="tm-pill">{{ $messages->count() }} email</span>
-          @if (auth()->user()?->isAdmin())
-            <span class="tm-pill is-muted">Pemilik: {{ $activeAddress->user?->name ?? 'Belum tertaut' }}</span>
-          @endif
-        </div>
-
-        <div class="tm-action-row">
-          @if (auth()->user()?->isAdmin() && isset($allUsers) && $allUsers->isNotEmpty())
-            <form method="POST" action="{{ route('addresses.transfer', $activeAddress) }}" style="display:inline-flex;align-items:center;gap:6px;">
-              @csrf
-              <select name="user_id" class="field-control js-select2" data-width="175px" aria-label="Pindahkan ke user">
-                @foreach ($allUsers as $uOpt)
-                  <option value="{{ $uOpt->id }}" {{ $activeAddress->user_id === $uOpt->id ? 'selected' : '' }}>
-                    {{ $uOpt->name }}
-                  </option>
-                @endforeach
-              </select>
-              <button type="submit" class="tm-btn-secondary tm-btn-sm">Pindahkan</button>
-            </form>
-          @endif
-          <button
-            type="button"
-            class="tm-btn-secondary tm-btn-sm"
-            id="btn-copy-address"
-            data-copy="{{ $activeAddress->full_address }}"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            <span>Salin Alamat</span>
-          </button>
-
-          <button type="button" class="tm-btn-secondary tm-btn-sm" id="btn-refresh-inbox" title="Muat ulang kotak masuk">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-            <span>Refresh</span>
-          </button>
-
-          <form method="POST" action="{{ route('addresses.destroy', $activeAddress) }}" data-confirm="Hapus alamat {{ $activeAddress->full_address }} beserta semua email di dalamnya?" style="display:inline;">
-            @csrf
-            @method('DELETE')
-            <button type="submit" class="tm-btn-secondary tm-btn-sm tm-btn-danger">Hapus Alamat</button>
-          </form>
-        </div>
-      </div>
-    @endif
-
-    <form method="POST" action="{{ route('addresses.open') }}" class="tm-address-bar" id="tm-address-form">
-      @csrf
-      <div class="tm-input-group">
-        <input
-          type="text"
-          id="input-local-part"
-          name="local_part"
-          value="{{ old('local_part', $activeAddress?->local_part ?? '') }}"
-          placeholder="ketik-alamat-custom"
-          autocomplete="off"
-          required
-        />
-        @if ($activeDomains->count() > 1)
-          <select name="domain" class="tm-domain-suffix js-select2" data-width="200px" style="border:0;border-left:1px solid var(--border-subtle,#e2e8f0);outline:none;cursor:pointer;">
-            @foreach ($activeDomains as $dom)
-              <option value="{{ $dom->domain }}" {{ old('domain', $mailDomain) === $dom->domain ? 'selected' : '' }}>
-                {{ '@' . $dom->domain }}
-              </option>
-            @endforeach
-          </select>
-        @else
-          <span class="tm-domain-suffix">{{ '@' . $mailDomain }}</span>
-          <input type="hidden" name="domain" value="{{ $mailDomain }}" />
-        @endif
-      </div>
-
-      <button type="button" class="tm-btn-secondary" id="btn-generate-address" title="Buat nama alamat acak">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
-        <span>Generate</span>
-      </button>
-
-      <input
-        type="text"
-        name="label"
-        value="{{ old('label', '') }}"
-        placeholder="Label / catatan (opsional)"
-        class="field-control"
-        style="flex:0 1 200px;height:38px;"
-      />
-      <button type="submit" class="btn-primary" style="height:38px;padding:0 16px;">Buat / Buka Alamat</button>
-    </form>
-  </div>
+  <!-- Address Bar (removed: buat email lewat modal di sidebar) -->
 
   @if ($activeAddress)
     <div class="tm-grid">
@@ -882,19 +806,6 @@
       });
     });
 
-    // Generate random readable custom address
-    const genBtn = document.getElementById('btn-generate-address');
-    const localInput = document.getElementById('input-local-part');
-    genBtn?.addEventListener('click', () => {
-      const words = ['alpha', 'amber', 'bravo', 'cedar', 'delta', 'ember', 'frost', 'grove', 'haven', 'ivory', 'jade', 'kilo', 'luna', 'maple', 'nova', 'orbit', 'pearl', 'quest', 'river', 'solar', 'terra', 'vivid', 'zephyr'];
-      const w = words[Math.floor(Math.random() * words.length)];
-      const rand = Math.random().toString(36).slice(2, 6);
-      if (localInput) {
-        localInput.value = `${w}-${rand}`;
-        localInput.focus();
-      }
-    });
-
     // Manual Refresh button
     const refreshBtn = document.getElementById('btn-refresh-inbox');
     refreshBtn?.addEventListener('click', () => {
@@ -907,11 +818,62 @@
       btn?.addEventListener('click', async () => {
         const text = btn.getAttribute('data-copy') || '';
         if (!text) return;
-        await navigator.clipboard.writeText(text);
+        let ok = false;
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+          }
+        } catch (e) {}
+        if (!ok) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+          ta.remove();
+        }
+        if (!ok) {
+          if (typeof Swal !== 'undefined') {
+            Swal.fire({
+              icon: 'error',
+              title: 'Gagal',
+              text: 'Tidak bisa menyalin. Salin manual: ' + text,
+              buttonsStyling: false,
+              customClass: {
+                confirmButton: 'tebar-swal-confirm',
+                popup: 'tebar-swal-popup',
+                title: 'tebar-swal-title',
+                htmlContainer: 'tebar-swal-html'
+              }
+            });
+          } else {
+            alert('Tidak bisa menyalin. Salin manual: ' + text);
+          }
+          return;
+        }
         const span = btn.querySelector('span') || btn;
         const orig = span.textContent;
         span.textContent = labelDone;
         setTimeout(() => { span.textContent = orig; }, 1500);
+        if (typeof Swal !== 'undefined') {
+          Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: labelDone,
+            showConfirmButton: false,
+            timer: 1800,
+            timerProgressBar: true,
+            buttonsStyling: false,
+            customClass: {
+              container: 'tebar-swal-toast-container',
+              popup: 'tebar-swal-toast'
+            }
+          });
+        }
       });
     }
     bindCopy('btn-copy-address', 'Tersalin!');

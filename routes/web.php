@@ -63,6 +63,9 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::post('/settings/resend', [SettingsController::class, 'updateResend'])->name('settings.resend.update');
         Route::post('/settings/resend/test', [SettingsController::class, 'testResend'])->name('settings.resend.test');
         Route::post('/settings/resend/sync-domains', [SettingsController::class, 'syncResendDomains'])->name('settings.resend.sync-domains');
+        Route::get('/settings/mailtrap', [SettingsController::class, 'mailtrap'])->name('settings.mailtrap');
+        Route::post('/settings/mailtrap', [SettingsController::class, 'updateMailtrap'])->name('settings.mailtrap.update');
+        Route::post('/settings/mailtrap/test', [SettingsController::class, 'testMailtrap'])->name('settings.mailtrap.test');
         Route::post('/settings/users', [SettingsController::class, 'storeUser'])->name('settings.users.store');
         Route::patch('/settings/users/{user}', [SettingsController::class, 'updateUser'])->name('settings.users.update');
         Route::delete('/settings/users/{user}', [SettingsController::class, 'destroyUser'])->name('settings.users.destroy');

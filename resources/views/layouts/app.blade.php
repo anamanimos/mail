@@ -13,12 +13,151 @@
   <link rel="stylesheet" href="{{ asset('assets/css/theme.css') }}?v={{ filemtime(public_path('assets/css/theme.css')) }}" />
   <style>
     .app-shell.is-sidebar-collapsed .app-sidebar {
+      width: 64px;
+      min-width: 64px;
+      align-items: center;
+      overflow: visible;
+      z-index: 60;
+    }
+    .app-shell.is-sidebar-collapsed .sidebar-nav {
+      padding: 8px 8px;
+      gap: 10px;
+      overflow: visible;
+    }
+    .app-shell.is-sidebar-collapsed .sidebar-brand-wrap {
+      padding: 14px 0 10px !important;
+      border-bottom: 0 !important;
+      margin-bottom: 0 !important;
+      justify-content: center;
+    }
+    .app-shell.is-sidebar-collapsed .sidebar-brand-wrap img.sidebar-logo-full {
       display: none !important;
     }
-    .app-shell.is-sidebar-collapsed .app-workspace {
-      width: 100% !important;
-      max-width: 100% !important;
-      margin-left: 0 !important;
+    .app-shell.is-sidebar-collapsed .sidebar-brand-wrap img.sidebar-logo-icon {
+      display: block !important;
+      width: 34px;
+      height: 34px;
+      max-width: 34px;
+      max-height: 34px;
+    }
+    .app-shell.is-sidebar-collapsed .sidebar-nav {
+      padding: 8px 8px;
+      gap: 10px;
+    }
+    .app-shell.is-sidebar-collapsed .sidebar-group-label,
+    .app-shell.is-sidebar-collapsed .sidebar-link span:not(.topbar-user-avatar):not(.sidebar-link-badge),
+    .app-shell.is-sidebar-collapsed .sidebar-link .sidebar-link-arrow,
+    .app-shell.is-sidebar-collapsed .sidebar-link-badge,
+    .app-shell.is-sidebar-collapsed .sidebar-user .topbar-user-meta,
+    .app-shell.is-sidebar-collapsed .sidebar-user > svg {
+      display: none !important;
+    }
+    .app-shell.is-sidebar-collapsed .sidebar-link {
+      justify-content: center;
+      padding: 9px 0;
+      width: 40px;
+      position: relative;
+    }
+    .app-shell.is-sidebar-collapsed #btn-open-addr-switcher,
+    .app-shell.is-sidebar-collapsed #btn-open-addr-create {
+      width: 40px;
+      padding: 9px 0;
+      justify-content: center;
+      border: 0;
+      background: none;
+      box-shadow: none;
+      position: relative;
+    }
+    .app-shell.is-sidebar-collapsed #btn-open-addr-switcher > span:first-child,
+    .app-shell.is-sidebar-collapsed #btn-open-addr-create > span {
+      display: none !important;
+    }
+    .app-shell.is-sidebar-collapsed #btn-open-addr-switcher > span:last-child,
+    .app-shell.is-sidebar-collapsed #btn-open-addr-create > svg {
+      display: inline-flex !important;
+    }
+    /* Icon-only hover tooltip (menu name) */
+    .app-shell.is-sidebar-collapsed .sidebar-link[data-tip]::after,
+    .app-shell.is-sidebar-collapsed .sidebar-user-btn[data-tip]::after {
+      content: attr(data-tip);
+    }
+    .app-shell.is-sidebar-collapsed #btn-open-addr-switcher::after {
+      content: attr(data-addr) " (Terpilih)\A" attr(data-tip);
+      white-space: pre-line;
+      text-align: left;
+      line-height: 1.4;
+      font-size: 12px;
+    }
+    .app-shell.is-sidebar-collapsed .sidebar-link::after,
+    .app-shell.is-sidebar-collapsed .sidebar-user-btn::after {
+      content: attr(data-tip);
+      position: absolute;
+      left: calc(100% + 12px);
+      top: 50%;
+      transform: translateY(-50%) translateX(-4px);
+      background: #0f172a;
+      color: #ffffff;
+      font-family: var(--font-sans, "Schibsted Grotesk", system-ui, sans-serif);
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.1px;
+      line-height: 1;
+      padding: 8px 12px;
+      border-radius: 8px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      z-index: 200;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.28), 0 1px 4px rgba(15, 23, 42, 0.18);
+    }
+    .app-shell.is-sidebar-collapsed .sidebar-link::before,
+    .app-shell.is-sidebar-collapsed .sidebar-user-btn::before {
+      content: "";
+      position: absolute;
+      left: calc(100% + 4px);
+      top: 50%;
+      transform: translateY(-50%) translateX(-4px);
+      border: 5px solid transparent;
+      border-left-color: #0f172a;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      z-index: 200;
+    }
+    .app-shell.is-sidebar-collapsed .sidebar-link:hover::after,
+    .app-shell.is-sidebar-collapsed .sidebar-link:focus-visible::after,
+    .app-shell.is-sidebar-collapsed .sidebar-user-btn:hover::after,
+    .app-shell.is-sidebar-collapsed .sidebar-user-btn:focus-visible::after {
+      opacity: 1;
+      transform: translateY(-50%) translateX(0);
+    }
+    .app-shell.is-sidebar-collapsed .sidebar-link:hover::before,
+    .app-shell.is-sidebar-collapsed .sidebar-link:focus-visible::before,
+    .app-shell.is-sidebar-collapsed .sidebar-user-btn:hover::before,
+    .app-shell.is-sidebar-collapsed .sidebar-user-btn:focus-visible::before {
+      opacity: 1;
+      transform: translateY(-50%) translateX(0);
+    }
+    .app-shell.is-sidebar-collapsed .sidebar-user {
+      margin: 0 auto 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+    .app-shell.is-sidebar-collapsed .sidebar-user-btn {
+      width: auto !important;
+      padding: 0;
+      border: 0;
+      background: none;
+      position: relative;
+    }
+    .app-shell.is-sidebar-collapsed .btn-sidebar-toggle {
+      background: var(--primary, #ff6600);
+      border-color: var(--primary, #ff6600);
+      color: #ffffff;
     }
     .btn-sidebar-toggle {
       display: inline-flex;
@@ -52,9 +191,10 @@
 
   <div class="app-shell" id="app-shell">
     <aside class="app-sidebar" aria-label="Sidebar TempMail">
-      <div style="padding:0 14px 12px;border-bottom:1px solid var(--border-subtle,#eef2f6);margin-bottom:8px;display:flex;flex-direction:column;gap:6px;">
+      <div class="sidebar-brand-wrap" style="padding:0 14px 12px;border-bottom:1px solid var(--border-subtle,#eef2f6);margin-bottom:8px;display:flex;flex-direction:column;gap:6px;">
         <a href="{{ route('home') }}" style="display:flex;align-items:center;justify-content:flex-start;text-decoration:none;border:0;background:transparent;padding:0;">
-          <img src="{{ asset('assets/img/logo.jpg') }}" alt="Mail Damai Jaya" style="width:100%;max-width:196px;max-height:54px;height:auto;object-fit:contain;display:block;" />
+          <img src="{{ asset('assets/img/logo.jpg') }}" alt="Mail Damai Jaya" class="sidebar-logo-full" style="width:100%;max-width:196px;max-height:54px;height:auto;object-fit:contain;display:block;" />
+          <img src="{{ asset('assets/img/webicon.png') }}" alt="Mail Damai Jaya" class="sidebar-logo-icon" style="display:none;width:34px;height:34px;object-fit:contain;" />
         </a>
       </div>
 
@@ -63,17 +203,6 @@
           @yield('sidebar_override')
         @else
           @auth
-            @php
-              $swAddrQuery = \App\Models\Address::query()->with('user:id,name')->withCount('messages');
-              if (! $user?->isAdmin()) {
-                  $swAddrQuery->where('user_id', $user?->id);
-              }
-              $swAddresses = $swAddrQuery->orderByDesc('id')->get();
-              $swCurrentId = (int) (request('address_id') ?: ($activeAddress->id ?? 0));
-              $swCurrent = $swCurrentId > 0 ? $swAddresses->firstWhere('id', $swCurrentId) : null;
-              $swDomains = \App\Models\MailDomain::activeDomains();
-              $swDefaultDomain = \App\Models\MailDomain::defaultDomainName();
-            @endphp
             <div>
               <div class="sidebar-group-label">Email Tersimpan</div>
               <div class="sidebar-group-items">
@@ -83,6 +212,8 @@
                   class="sidebar-link {{ $activeNav === 'home' || $activeNav === 'sent' || $activeNav === 'draft' ? 'active' : '' }}"
                   style="width:100%;cursor:pointer;text-align:left;background:#ffffff;border:1px solid var(--border,#e2e8f0);border-radius:9px;padding:9px 10px;box-shadow:0 1px 2px rgba(15,23,42,0.05);appearance:none;"
                   aria-haspopup="dialog"
+                  data-tip="Pilih Alamat Email"
+                  data-addr="{{ $swCurrent?->full_address }}"
                 >
                   <span style="min-width:0;display:flex;align-items:center;gap:8px;">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#94a3b8;flex-shrink:0;"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
@@ -100,6 +231,7 @@
                   id="btn-open-addr-create"
                   class="sidebar-link"
                   style="width:100%;cursor:pointer;text-align:left;background:none;border:0;"
+                  data-tip="Buat Email Baru"
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
                   <span>Buat Email Baru</span>
@@ -111,35 +243,35 @@
           <div>
             <div class="sidebar-group-label">Inbox</div>
             <div class="sidebar-group-items">
-              <a href="{{ route('home') }}" class="sidebar-link {{ $activeNav === 'home' ? 'active' : '' }}">
+              <a href="{{ route('home') }}" class="sidebar-link {{ $activeNav === 'home' ? 'active' : '' }}" data-tip="Kotak Masuk">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
                 <span>Kotak Masuk</span>
                 @if ($activeNav === 'home')
                   <span class="sidebar-link-arrow">&rarr;</span>
                 @endif
               </a>
-              <a href="{{ route('home', array_filter(['folder' => 'sent', 'address_id' => request('address_id')])) }}" class="sidebar-link {{ $activeNav === 'sent' ? 'active' : '' }}">
+              <a href="{{ route('home', array_filter(['folder' => 'sent', 'address_id' => request('address_id')])) }}" class="sidebar-link {{ $activeNav === 'sent' ? 'active' : '' }}" data-tip="Terkirim">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
                 <span>Terkirim</span>
                 @if ($activeNav === 'sent')
                   <span class="sidebar-link-arrow">&rarr;</span>
                 @endif
               </a>
-              <a href="{{ route('home', array_filter(['folder' => 'draft', 'address_id' => request('address_id')])) }}" class="sidebar-link {{ $activeNav === 'draft' ? 'active' : '' }}">
+              <a href="{{ route('home', array_filter(['folder' => 'draft', 'address_id' => request('address_id')])) }}" class="sidebar-link {{ $activeNav === 'draft' ? 'active' : '' }}" data-tip="Draft">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                 <span>Draft</span>
                 @if ($activeNav === 'draft')
                   <span class="sidebar-link-arrow">&rarr;</span>
                 @endif
               </a>
-              <a href="{{ route('contacts.index') }}" class="sidebar-link {{ $activeNav === 'contacts' ? 'active' : '' }}">
+              <a href="{{ route('contacts.index') }}" class="sidebar-link {{ $activeNav === 'contacts' ? 'active' : '' }}" data-tip="Database Email">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                 <span>Database Email</span>
                 @if ($activeNav === 'contacts')
                   <span class="sidebar-link-arrow">&rarr;</span>
                 @endif
               </a>
-              <a href="{{ route('templates.index') }}" class="sidebar-link {{ $activeNav === 'templates' ? 'active' : '' }}">
+              <a href="{{ route('templates.index') }}" class="sidebar-link {{ $activeNav === 'templates' ? 'active' : '' }}" data-tip="Template Email">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
                 <span>Template Email</span>
                 @if ($activeNav === 'templates')
@@ -152,6 +284,44 @@
           @yield('sidebar_extra')
         @endif
       </nav>
+
+      @auth
+        <div class="sidebar-user" id="sidebar-user">
+          <button type="button" class="sidebar-user-btn" id="btn-user-menu" aria-haspopup="menu" aria-expanded="false" style="width:100%;" data-tip="{{ $userName }} ({{ $user?->isAdmin() ? 'Admin' : 'User' }})">
+            <span class="topbar-user-avatar">{{ $userInitial }}</span>
+            <span class="topbar-user-meta" style="flex:1;text-align:left;">
+              <span class="topbar-user-name">{{ $userName }}</span>
+              <span class="topbar-user-role">{{ $user?->isAdmin() ? 'Admin' : 'User' }}</span>
+            </span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#94a3b8;flex-shrink:0;"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+
+          <div class="topbar-user-popover" id="user-menu-popover" role="menu" style="width:230px;">
+            <div class="topbar-user-header">
+              <span class="topbar-user-avatar" style="flex-shrink:0;">{{ $userInitial }}</span>
+              <div style="min-width:0;flex:1;">
+                <div style="font-weight:600;font-size:13px;color:var(--heading,#0f172a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $userName }}</div>
+                <div style="font-size:11.5px;color:var(--muted-text,#64748b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $userEmail }}</div>
+              </div>
+            </div>
+            @if ($user?->isAdmin())
+              <div class="topbar-user-divider"></div>
+              <a href="{{ route('settings.index') }}" class="topbar-user-item" role="menuitem">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>Pengaturan</span>
+              </a>
+            @endif
+            <div class="topbar-user-divider"></div>
+            <form method="POST" action="{{ route('logout') }}" id="logout-form" style="margin:0;">
+              @csrf
+              <button type="submit" class="topbar-user-item is-danger" role="menuitem">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                <span>Keluar</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      @endauth
     </aside>
 
     <div class="app-workspace">
@@ -166,41 +336,8 @@
           </div>
         </div>
 
-        <div class="topbar-right">
-          <div class="topbar-user-wrap" id="topbar-user">
-            <button type="button" class="topbar-user-btn" id="btn-user-menu" aria-haspopup="menu" aria-expanded="false">
-              <span class="topbar-user-avatar">{{ $userInitial }}</span>
-              <span class="topbar-user-meta">
-                <span class="topbar-user-name">{{ $userName }}</span>
-                <span class="topbar-user-role">{{ $user?->isAdmin() ? 'Admin' : 'User' }}</span>
-              </span>
-            </button>
-
-            <div class="topbar-user-popover" id="user-menu-popover" role="menu" style="width:255px;">
-              <div class="topbar-user-header">
-                <span class="topbar-user-avatar" style="flex-shrink:0;">{{ $userInitial }}</span>
-                <div style="min-width:0;flex:1;">
-                  <div style="font-weight:600;font-size:13px;color:var(--heading,#0f172a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $userName }}</div>
-                  <div style="font-size:11.5px;color:var(--muted-text,#64748b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $userEmail }}</div>
-                </div>
-              </div>
-              @if ($user?->isAdmin())
-                <div class="topbar-user-divider"></div>
-                <a href="{{ route('settings.index') }}" class="topbar-user-item" role="menuitem">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                  <span>Pengaturan</span>
-                </a>
-              @endif
-              <div class="topbar-user-divider"></div>
-              <form method="POST" action="{{ route('logout') }}" id="logout-form" style="margin:0;">
-                @csrf
-                <button type="submit" class="topbar-user-item is-danger" role="menuitem">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                  <span>Keluar</span>
-                </button>
-              </form>
-            </div>
-          </div>
+        <div class="topbar-right" style="min-height:34px;">
+          @stack('topbar_right')
         </div>
       </header>
 
@@ -276,7 +413,13 @@
         <form method="POST" action="{{ route('addresses.open') }}" id="addr-create-form" style="padding:18px 20px;display:flex;flex-direction:column;gap:12px;">
           @csrf
           <div style="display:flex;flex-direction:column;gap:5px;">
-            <label style="font-size:12.5px;font-weight:600;color:#334155;">Nama Alamat</label>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <label style="font-size:12.5px;font-weight:600;color:#334155;">Nama Alamat</label>
+              <button type="button" id="btn-generate-address" class="btn-secondary" title="Buat nama alamat acak" style="height:26px;padding:0 10px;font-size:11.5px;display:inline-flex;align-items:center;gap:5px;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                Generate
+              </button>
+            </div>
             <input type="text" name="local_part" id="modal-new-local-part" class="field-control font-mono" placeholder="contoh: cs, billing, promo" required autocomplete="off" />
           </div>
           <div style="display:flex;flex-direction:column;gap:5px;">
@@ -306,15 +449,23 @@
   <script>
     (function () {
       const shell = document.getElementById('app-shell');
-      const toggleBtn = document.getElementById('btn-toggle-sidebar');
       const storageKey = 'tempmail_sidebar_collapsed';
-      if (shell && localStorage.getItem(storageKey) === '1') {
-        shell.classList.add('is-sidebar-collapsed');
-      }
-      toggleBtn?.addEventListener('click', () => {
+      const setCollapsed = (collapsed) => {
         if (!shell) return;
-        const collapsed = shell.classList.toggle('is-sidebar-collapsed');
-        localStorage.setItem(storageKey, collapsed ? '1' : '0');
+        shell.classList.toggle('is-sidebar-collapsed', collapsed);
+        try { localStorage.setItem(storageKey, collapsed ? '1' : '0'); } catch (e) {}
+      };
+      try {
+        if (shell && localStorage.getItem(storageKey) === '1') {
+          shell.classList.add('is-sidebar-collapsed');
+        }
+      } catch (e) {}
+      document.addEventListener('click', (e) => {
+        const t = e.target instanceof Element ? e.target : null;
+        if (!t) return;
+        if (t.closest('#btn-toggle-sidebar')) {
+          setCollapsed(! shell?.classList.contains('is-sidebar-collapsed'));
+        }
       });
 
       const swModal = document.getElementById('addr-switcher-modal');
@@ -335,6 +486,16 @@
       });
       document.getElementById('btn-close-addr-create')?.addEventListener('click', () => crModal?.classList.remove('open'));
       document.getElementById('btn-cancel-addr-create')?.addEventListener('click', () => crModal?.classList.remove('open'));
+      document.getElementById('btn-generate-address')?.addEventListener('click', () => {
+        const words = ['alpha', 'amber', 'bravo', 'cedar', 'delta', 'ember', 'frost', 'grove', 'haven', 'ivory', 'jade', 'kilo', 'luna', 'maple', 'nova', 'orbit', 'pearl', 'quest', 'river', 'solar', 'terra', 'vivid', 'zephyr'];
+        const w = words[Math.floor(Math.random() * words.length)];
+        const rand = Math.random().toString(36).slice(2, 6);
+        const input = document.getElementById('modal-new-local-part');
+        if (input) {
+          input.value = `${w}-${rand}`;
+          input.focus();
+        }
+      });
       document.getElementById('addr-create-form')?.addEventListener('submit', () => crModal?.classList.remove('open'));
       // Buat Email Baru modal: only close via Tutup/Batal or submit, never backdrop click
       crModal?.addEventListener('click', (e) => {
@@ -347,16 +508,21 @@
         });
       });
 
-      const btn = document.getElementById('btn-user-menu');
-      const menu = document.getElementById('user-menu-popover');
-      btn?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const open = menu?.classList.toggle('open');
-        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      });
-      document.addEventListener('click', () => {
-        menu?.classList.remove('open');
-        btn?.setAttribute('aria-expanded', 'false');
+      document.addEventListener('click', (e) => {
+        const t = e.target instanceof Element ? e.target : null;
+        if (!t) return;
+        const btn = document.getElementById('btn-user-menu');
+        const menu = document.getElementById('user-menu-popover');
+        if (!btn || !menu) return;
+        if (t.closest('#btn-user-menu')) {
+          const open = menu.classList.toggle('open');
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          return;
+        }
+        if (! t.closest('#user-menu-popover')) {
+          menu.classList.remove('open');
+          btn.setAttribute('aria-expanded', 'false');
+        }
       });
 
       const swalConfig = {

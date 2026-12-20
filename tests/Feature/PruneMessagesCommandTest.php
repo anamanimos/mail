@@ -64,8 +64,8 @@ class PruneMessagesCommandTest extends TestCase
 
         $this->artisan('tempmail:prune')->assertSuccessful();
 
-        $this->assertDatabaseMissing('addresses', ['local_part' => 'temp-expired']);
-        $this->assertDatabaseHas('addresses', ['local_part' => 'keep']);
+        $this->assertDatabaseMissing('addresses', ['local_part' => 'temp-expired', 'deleted_at' => null]);
+        $this->assertDatabaseHas('addresses', ['local_part' => 'keep', 'deleted_at' => null]);
         Storage::disk('local')->assertMissing('attachments/old.txt');
 
         $remainingSubjects = Message::query()

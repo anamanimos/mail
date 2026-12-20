@@ -58,6 +58,13 @@
           <span class="sidebar-link-arrow">&rarr;</span>
         @endif
       </a>
+      <a href="{{ route('settings.mailtrap') }}" class="sidebar-link {{ $activeTab === 'mailtrap' ? 'active' : '' }}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        <span>Mailtrap API</span>
+        @if ($activeTab === 'mailtrap')
+          <span class="sidebar-link-arrow">&rarr;</span>
+        @endif
+      </a>
     </div>
   </div>
 @endsection
@@ -606,6 +613,108 @@
         </ul>
       </div>
     </div>
+  @elseif ($activeTab === 'mailtrap')
+    <div class="panel-card" style="padding:22px;max-width:760px;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
+        <div>
+          <h2 style="margin:0;font-size:16px;font-weight:700;color:var(--heading);">Konfigurasi Mailtrap API</h2>
+          <p style="margin:4px 0 0;font-size:12.5px;color:var(--muted-text);">Provider pengiriman email alternatif. Bila diaktifkan, email keluar dikirim via Mailtrap menggantikan Resend.</p>
+        </div>
+        <span class="status-pill {{ $mailtrapSettings['enabled'] && $mailtrapSettings['has_api_key'] ? 'is-ok' : '' }}" style="font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:{{ $mailtrapSettings['enabled'] && $mailtrapSettings['has_api_key'] ? '#dcfce7;color:#166534' : '#f1f5f9;color:#475569' }};">
+          {{ $mailtrapSettings['enabled'] && $mailtrapSettings['has_api_key'] ? 'Aktif' : 'Belum Aktif' }}
+        </span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px;">
+        <div style="padding:14px 16px;border-radius:10px;background:#f8fafc;border:1px solid var(--border-subtle,#eef2f6);">
+          <div style="font-size:11.5px;color:#64748b;text-transform:uppercase;letter-spacing:0.04em;font-weight:600;">Terkirim via Mailtrap</div>
+          <div style="font-size:22px;font-weight:700;color:#0f172a;margin-top:2px;">{{ $providerUsage['sent_mailtrap'] }}</div>
+          <div style="font-size:11.5px;color:#64748b;">{{ $providerUsage['mailtrap_monthly'] }} dalam 30 hari terakhir</div>
+        </div>
+        <div style="padding:14px 16px;border-radius:10px;background:#f8fafc;border:1px solid var(--border-subtle,#eef2f6);">
+          <div style="font-size:11.5px;color:#64748b;text-transform:uppercase;letter-spacing:0.04em;font-weight:600;">Terkirim via Resend</div>
+          <div style="font-size:22px;font-weight:700;color:#0f172a;margin-top:2px;">{{ $providerUsage['sent_resend'] }}</div>
+          <div style="font-size:11.5px;color:#64748b;">{{ $providerUsage['resend_monthly'] }} dalam 30 hari terakhir</div>
+        </div>
+        <div style="padding:14px 16px;border-radius:10px;background:#f8fafc;border:1px solid var(--border-subtle,#eef2f6);">
+          <div style="font-size:11.5px;color:#64748b;text-transform:uppercase;letter-spacing:0.04em;font-weight:600;">Gagal Mailtrap</div>
+          <div style="font-size:22px;font-weight:700;color:{{ $providerUsage['failed_mailtrap'] > 0 ? '#b91c1c' : '#0f172a' }};margin-top:2px;">{{ $providerUsage['failed_mailtrap'] }}</div>
+        </div>
+        <div style="padding:14px 16px;border-radius:10px;background:#f8fafc;border:1px solid var(--border-subtle,#eef2f6);">
+          <div style="font-size:11.5px;color:#64748b;text-transform:uppercase;letter-spacing:0.04em;font-weight:600;">Gagal Resend</div>
+          <div style="font-size:22px;font-weight:700;color:{{ $providerUsage['failed_resend'] > 0 ? '#b91c1c' : '#0f172a' }};margin-top:2px;">{{ $providerUsage['failed_resend'] }}</div>
+        </div>
+      </div>
+
+      <form method="POST" action="{{ route('settings.mailtrap.update') }}" style="display:flex;flex-direction:column;gap:16px;">
+        @csrf
+
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13.5px;font-weight:600;color:#1e293b;">
+          <input type="checkbox" name="enabled" value="1" {{ $mailtrapSettings['enabled'] ? 'checked' : '' }} style="width:16px;height:16px;" />
+          <span>Aktifkan pengiriman email melalui Mailtrap (prioritas atas Resend)</span>
+        </label>
+
+        <div class="tm-form-group">
+          <label for="mailtrap-api-key">Mailtrap API Key</label>
+          <input
+            type="password"
+            id="mailtrap-api-key"
+            name="api_key"
+            class="field-control font-mono"
+            placeholder="{{ $mailtrapSettings['has_api_key'] ? 'Tersimpan: '.$mailtrapSettings['masked_api_key'].' (kosongkan jika tidak diubah)' : 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' }}"
+            autocomplete="new-password"
+          />
+          @if ($mailtrapSettings['has_api_key'])
+            <label style="display:flex;align-items:center;gap:6px;font-weight:500;font-size:12px;color:#64748b;margin-top:2px;">
+              <input type="checkbox" name="clear_api_key" value="1" />
+              <span>Hapus API Key yang tersimpan</span>
+            </label>
+          @endif
+        </div>
+
+        <div class="tm-form-group">
+          <label for="mailtrap-inbox-id">Inbox ID (Opsional)</label>
+          <input
+            type="text"
+            id="mailtrap-inbox-id"
+            name="inbox_id"
+            value="{{ old('inbox_id', $mailtrapSettings['inbox_id']) }}"
+            class="field-control font-mono"
+            placeholder="123456"
+          />
+          <span style="font-size:12px;color:var(--muted-text);">ID inbox tujuan untuk arsip email keluar di Mailtrap.</span>
+        </div>
+
+        <div class="tm-form-group">
+          <label for="mailtrap-from-name">Nama Pengirim Default (Opsional)</label>
+          <input
+            type="text"
+            id="mailtrap-from-name"
+            name="default_from_name"
+            value="{{ old('default_from_name', $mailtrapSettings['default_from_name']) }}"
+            class="field-control"
+            placeholder="Contoh: Mail Damai Jaya"
+          />
+          <span style="font-size:12px;color:var(--muted-text);">Jika dikosongkan, akan menggunakan label alamat email aktif (jika ada).</span>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:6px;">
+          <button type="submit" class="btn-primary" style="height:38px;padding:0 18px;font-size:13px;">Simpan Pengaturan</button>
+          <button type="button" class="btn-secondary" id="btn-test-mailtrap" style="height:38px;padding:0 16px;font-size:13px;">Test Koneksi Mailtrap</button>
+          <span id="mailtrap-test-result" style="font-size:12.5px;"></span>
+        </div>
+      </form>
+
+      <div style="margin-top:16px;padding:14px 16px;border-radius:10px;background:#f8fafc;border:1px solid var(--border);font-size:12.5px;color:#475569;line-height:1.6;">
+        <div style="font-weight:700;color:#0f172a;margin-bottom:4px;">Catatan Mailtrap</div>
+        <ul style="margin:0;padding-left:18px;">
+          <li>Ambil API Key dari dashboard <a href="https://mailtrap.io/" target="_blank" rel="noopener" style="color:var(--primary,#ff6600);font-weight:600;">Mailtrap</a> (Settings → API Keys).</li>
+          <li>Domain pengirim tetap harus terverifikasi. Gunakan menu <strong>Domain Email</strong> untuk sinkronisasi Resend; Mailtrap memakai domain yang sudah terdaftar di aplikasi.</li>
+          <li>Fallback otomatis: jika API Key di sini kosong, aplikasi akan membaca <code>MAILTRAP_API_KEY</code> dari file <code>.env</code>.</li>
+          <li>Monitoring penggunaan: kartu di atas menghitung email keluar per provider dari tabel <code>messages</code>.</li>
+        </ul>
+      </div>
+    </div>
   @endif
 @endsection
 
@@ -613,6 +722,34 @@
 <script>
   (function () {
     const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+    // Test Mailtrap Connection
+    const testMailtrapBtn = document.getElementById('btn-test-mailtrap');
+    const testMailtrapRes = document.getElementById('mailtrap-test-result');
+    testMailtrapBtn?.addEventListener('click', async () => {
+      testMailtrapBtn.disabled = true;
+      if (testMailtrapRes) { testMailtrapRes.style.color = 'var(--muted-text)'; testMailtrapRes.textContent = 'Menguji koneksi Mailtrap...'; }
+      try {
+        const keyInput = document.getElementById('mailtrap-api-key');
+        const res = await fetch('{{ route('settings.mailtrap.test') }}', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+          body: JSON.stringify({ api_key: keyInput?.value || '' }),
+        });
+        const data = await res.json();
+        if (testMailtrapRes) {
+          testMailtrapRes.style.color = data.ok ? '#15803d' : '#b91c1c';
+          testMailtrapRes.textContent = data.message || (data.ok ? 'Koneksi berhasil.' : 'Koneksi gagal.');
+        }
+      } catch (err) {
+        if (testMailtrapRes) {
+          testMailtrapRes.style.color = '#b91c1c';
+          testMailtrapRes.textContent = 'Gagal menghubungi server aplikasi.';
+        }
+      } finally {
+        testMailtrapBtn.disabled = false;
+      }
+    });
 
     // Test Resend Connection
     const testResendBtn = document.getElementById('btn-test-resend');

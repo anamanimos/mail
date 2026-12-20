@@ -262,45 +262,6 @@
 @endpush
 
 @section('sidebar_extra')
-  <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border-subtle);">
-    <div class="sidebar-group-label" style="display:flex;justify-content:space-between;align-items:center;">
-      <span>Alamat Tersimpan</span>
-      <span style="font-size:11px;opacity:0.7;">{{ $addresses->count() }}</span>
-    </div>
-    <input
-      type="text"
-      id="sidebar-addr-filter"
-      placeholder="Cari alamat..."
-      class="field-control"
-      style="width:100%;margin-top:6px;height:34px;font-size:12.5px;"
-    />
-    <div class="sidebar-group-items tm-addr-list" id="sidebar-addr-list">
-      @forelse ($addresses as $addr)
-        <a
-          href="{{ route('home', ['address_id' => $addr->id]) }}"
-          class="sidebar-link {{ $activeAddress && $activeAddress->id === $addr->id ? 'active' : '' }}"
-          data-addr="{{ $addr->full_address }} {{ $addr->label }}"
-          title="{{ $addr->full_address }}"
-        >
-          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;flex-direction:column;min-width:0;">
-            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font-mono,monospace);font-size:12.5px;">
-              {{ $activeDomains->count() > 1 ? $addr->full_address : $addr->local_part }}
-            </span>
-            @if (auth()->user()?->isAdmin() && $addr->user_id !== auth()->id())
-              <span style="font-size:10.5px;color:var(--muted-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-                {{ $addr->user?->name ?? 'Tanpa Pemilik' }}
-              </span>
-            @endif
-          </span>
-          @if ($addr->messages_count > 0)
-            <span class="sidebar-link-badge">{{ $addr->messages_count }}</span>
-          @endif
-        </a>
-      @empty
-        <div style="padding:8px 10px;font-size:12px;color:var(--muted-text);">Belum ada alamat.</div>
-      @endforelse
-    </div>
-  </div>
 @endsection
 
 @section('content')
@@ -406,48 +367,80 @@
       <!-- Left: Message List -->
       <div class="card tm-list-card">
         <div class="tm-list-head">
+          <div style="display:flex;gap:6px;margin-bottom:10px;">
+            <a
+              href="{{ route('home', ['address_id' => $activeAddress->id, 'folder' => 'inbox']) }}"
+              class="tm-seg-btn {{ ($folder ?? 'inbox') === 'inbox' ? 'is-active' : '' }}"
+              style="text-decoration:none;flex:1;text-align:center;border:1px solid var(--border-subtle,#e2e8f0);padding:6px 6px;font-size:12px;"
+            >
+              Masuk ({{ $inboxCount ?? 0 }})
+            </a>
+            <a
+              href="{{ route('home', ['address_id' => $activeAddress->id, 'folder' => 'sent']) }}"
+              class="tm-seg-btn {{ ($folder ?? 'inbox') === 'sent' ? 'is-active' : '' }}"
+              style="text-decoration:none;flex:1;text-align:center;border:1px solid var(--border-subtle,#e2e8f0);padding:6px 6px;font-size:12px;"
+            >
+              Terkirim ({{ $sentCount ?? 0 }})
+            </a>
+            <a
+              href="{{ route('home', ['address_id' => $activeAddress->id, 'folder' => 'draft']) }}"
+              class="tm-seg-btn {{ ($folder ?? 'inbox') === 'draft' ? 'is-active' : '' }}"
+              style="text-decoration:none;flex:1;text-align:center;border:1px solid var(--border-subtle,#e2e8f0);padding:6px 6px;font-size:12px;"
+            >
+              Draft ({{ $draftCount ?? 0 }})
+            </a>
+          </div>
           <div class="tm-list-title-row">
-            <span style="font-size:13.5px;font-weight:700;color:var(--heading,#0f172a);">Pesan Masuk</span>
-            <span style="font-size:11.5px;color:var(--muted-text);" id="tm-poll-status">Auto-cek 10d</span>
+            <span style="font-size:13.5px;font-weight:700;color:var(--heading,#0f172a);">
+              {{ match ($folder ?? 'inbox') { 'sent' => 'Pesan Terkirim', 'draft' => 'Draft Tersimpan', default => 'Pesan Masuk' } }}
+            </span>
+            @if (($folder ?? 'inbox') === 'inbox')
+              <span style="font-size:11.5px;color:var(--muted-text);" id="tm-poll-status">Auto-cek 10d</span>
+            @endif
           </div>
           <form method="GET" action="{{ route('home') }}" style="display:flex;gap:8px;flex-wrap:wrap;">
             <input type="hidden" name="address_id" value="{{ $activeAddress->id }}" />
+            <input type="hidden" name="folder" value="{{ $folder ?? 'inbox' }}" />
             <input
               type="text"
               name="q"
               value="{{ $search }}"
-              placeholder="Cari pengirim / subjek..."
+              placeholder="{{ ($folder ?? 'inbox') === 'sent' ? 'Cari penerima / subjek...' : 'Cari pengirim / subjek...' }}"
               class="field-control"
               style="flex:1;min-width:130px;height:34px;padding:0 10px;font-size:13px;"
             />
-            <select name="filter" onchange="this.form.submit()" class="field-control js-select2" data-width="155px" data-search="false" style="height:34px;padding:0 10px;font-size:13px;">
-              <option value="all" {{ $filter === 'all' ? 'selected' : '' }}>Semua</option>
-              <option value="otp" {{ $filter === 'otp' ? 'selected' : '' }}>Verifikasi / OTP</option>
-            </select>
+            @if (($folder ?? 'inbox') === 'inbox')
+              <select name="filter" onchange="this.form.submit()" class="field-control js-select2" data-width="155px" data-search="false" style="height:34px;padding:0 10px;font-size:13px;">
+                <option value="all" {{ $filter === 'all' ? 'selected' : '' }}>Semua</option>
+                <option value="otp" {{ $filter === 'otp' ? 'selected' : '' }}>Verifikasi / OTP</option>
+              </select>
+            @endif
           </form>
         </div>
 
         <div class="tm-msg-scroll" id="tm-message-list">
           @forelse ($messages as $msg)
             <a
-              href="{{ route('home', ['address_id' => $activeAddress->id, 'message' => $msg->id, 'q' => $search, 'filter' => $filter]) }}"
+              href="{{ route('home', ['address_id' => $activeAddress->id, 'folder' => $folder ?? 'inbox', 'message' => $msg->id, 'q' => $search, 'filter' => $filter]) }}"
               class="tm-msg-item {{ $activeMessage && $activeMessage->id === $msg->id ? 'is-active' : '' }}"
             >
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                 <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;font-weight:{{ $msg->is_read ? '500' : '700' }};font-size:13.5px;">
-                  @if (! $msg->is_read)
+                  @if (! $msg->is_read && ! $msg->isOutbound())
                     <span class="tm-unread-dot" title="Belum dibaca"></span>
                   @endif
-                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ $msg->from_addr }}</span>
+                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                    {{ $msg->isOutbound() ? 'Kepada: '.($msg->to_addr ?: '-') : $msg->from_addr }}
+                  </span>
                 </span>
                 <span style="font-size:11.5px;color:var(--muted-text);white-space:nowrap;">
-                  {{ $msg->received_at?->timezone('Asia/Jakarta')->format('d M H:i') }}
+                  {{ ($msg->sent_at ?? $msg->received_at)?->timezone('Asia/Jakarta')->format('d M H:i') }}
                 </span>
               </div>
               <div style="font-size:13px;margin-top:4px;color:#334155;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
                 {{ $msg->subject ?: '(Tanpa Subjek)' }}
               </div>
-              @if ($msg->detected_otp)
+              @if ($msg->detected_otp && ! $msg->isOutbound())
                 <div style="margin-top:6px;">
                   <span class="tm-otp-pill" style="padding:2px 8px;font-size:11.5px;">OTP: {{ $msg->detected_otp }}</span>
                 </div>
@@ -455,7 +448,11 @@
             </a>
           @empty
             <div style="padding:40px 16px;text-align:center;color:var(--muted-text);font-size:13.5px;">
-              Belum ada email masuk ke <strong>{{ $activeAddress->full_address }}</strong>.
+              @if (($folder ?? 'inbox') === 'sent')
+                Belum ada email terkirim dari <strong>{{ $activeAddress->full_address }}</strong>.
+              @else
+                Belum ada email masuk ke <strong>{{ $activeAddress->full_address }}</strong>.
+              @endif
             </div>
           @endforelse
         </div>
@@ -485,9 +482,14 @@
               <div style="min-width:0;">
                 <h2 style="font-size:17px;font-weight:700;margin:0 0 4px 0;color:var(--heading,#0f172a);">{{ $activeMessage->subject ?: '(Tanpa Subjek)' }}</h2>
                 <div style="font-size:13px;color:var(--muted-text);word-break:break-word;">
-                  Dari: <strong style="color:#0f172a;">{{ $activeMessage->from_addr }}</strong>
+                  @if ($activeMessage->isOutbound())
+                    Dari: <strong style="color:#0f172a;">{{ $activeMessage->from_addr }}</strong>
+                    &rarr; Kepada: <strong style="color:#0f172a;">{{ $activeMessage->to_addr ?: '-' }}</strong>
+                  @else
+                    Dari: <strong style="color:#0f172a;">{{ $activeMessage->from_addr }}</strong>
+                  @endif
                   &middot;
-                  {{ $activeMessage->received_at?->timezone('Asia/Jakarta')->format('d M Y, H:i:s') }} WIB
+                  {{ ($activeMessage->sent_at ?? $activeMessage->received_at)?->timezone('Asia/Jakarta')->format('d M Y, H:i:s') }} WIB
                 </div>
               </div>
             </div>
@@ -502,6 +504,36 @@
                   title="Klik untuk menyalin kode OTP"
                 >
                   OTP: {{ $activeMessage->detected_otp }} (Salin)
+                </button>
+              @endif
+
+              @if ($activeMessage->isDraft())
+                <button
+                  type="button"
+                  class="btn-primary"
+                  id="btn-edit-draft"
+                  style="height:32px;padding:0 12px;font-size:12.5px;"
+                  data-draft-id="{{ $activeMessage->id }}"
+                  data-to="{{ $activeMessage->to_addr }}"
+                  data-subject="{{ $activeMessage->subject === '(Tanpa Subjek)' ? '' : $activeMessage->subject }}"
+                  data-body="{{ $activeMessage->text_body }}"
+                >
+                  Lanjutkan Draft
+                </button>
+              @elseif (! $activeMessage->isOutbound())
+                <button
+                  type="button"
+                  class="tm-btn-secondary tm-btn-sm"
+                  id="btn-reply-email"
+                  data-to="{{ $activeMessage->from_addr }}"
+                  data-subject="{{ str_starts_with(strtolower((string) $activeMessage->subject), 're:') ? $activeMessage->subject : 'Re: '.($activeMessage->subject ?: '') }}"
+                  @if (! ($canSendFromActiveDomain ?? false))
+                    disabled
+                    title="{{ ! ($resendEnabled ?? false) ? 'Resend API belum aktif / dikonfigurasi.' : 'Domain '.$activeAddress->domain.' belum terdaftar atau belum verified di Resend.' }}"
+                    style="opacity:0.55;cursor:not-allowed;"
+                  @endif
+                >
+                  Balas
                 </button>
               @endif
 
@@ -562,6 +594,274 @@
         @endif
       </div>
     </div>
+
+    <!-- Floating Compose Button (Gmail-style bottom-right FAB) -->
+    <button
+      type="button"
+      id="btn-compose-email"
+      title="{{ ! ($canSendFromActiveDomain ?? false) ? (! ($resendEnabled ?? false) ? 'Resend API belum aktif / dikonfigurasi.' : 'Domain '.$activeAddress->domain.' belum terdaftar / verified di Resend.') : 'Tulis Email Baru' }}"
+      style="position:fixed;right:24px;bottom:24px;z-index:900;display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 22px;border-radius:16px;border:0;background:var(--primary,#ff6600);color:#fff;font-size:14px;font-weight:700;box-shadow:0 10px 28px rgba(255,102,0,0.35),0 2px 6px rgba(15,23,42,0.12);cursor:pointer;transition:transform 0.15s ease,box-shadow 0.15s ease;"
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      <span>Tulis Email</span>
+    </button>
+
+    <!-- Gmail-style Docked Compose Panel (bottom-right) -->
+    <div
+      id="compose-dock"
+      role="dialog"
+      aria-label="Tulis Email"
+      style="display:none;position:fixed;right:24px;bottom:0;z-index:1000;width:520px;max-width:calc(100vw - 32px);background:#fff;border:1px solid #cbd5e1;border-bottom:0;border-radius:12px 12px 0 0;box-shadow:0 16px 48px rgba(15,23,42,0.22);flex-direction:column;overflow:hidden;"
+    >
+      <div id="compose-dock-head" style="background:#0f172a;color:#fff;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;">
+        <span id="compose-modal-title" style="font-size:13.5px;font-weight:700;">Pesan Baru</span>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <button type="button" id="btn-min-compose" title="Perkecil" style="border:0;background:transparent;color:#cbd5e1;cursor:pointer;width:26px;height:26px;border-radius:6px;font-size:16px;line-height:1;">&minus;</button>
+          <button type="button" id="btn-expand-compose" title="Perbesar / Normal" style="border:0;background:transparent;color:#cbd5e1;cursor:pointer;width:26px;height:26px;border-radius:6px;font-size:13px;line-height:1;">&#x26F6;</button>
+          <button type="button" id="btn-close-compose-modal" title="Tutup" style="border:0;background:transparent;color:#cbd5e1;cursor:pointer;width:26px;height:26px;border-radius:6px;font-size:18px;line-height:1;">&times;</button>
+        </div>
+      </div>
+
+      <form method="POST" action="{{ route('messages.send') }}" enctype="multipart/form-data" id="compose-dock-body" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;max-height:76vh;overflow-y:auto;">
+        @csrf
+        <input type="hidden" name="address_id" value="{{ $activeAddress->id }}" />
+        <input type="hidden" name="draft_id" id="compose-draft-id" value="" />
+        <input type="hidden" name="action" id="compose-action" value="send" />
+
+        @if (! ($resendEnabled ?? false))
+          <div style="padding:8px 10px;border-radius:8px;background:#fef3c7;border:1px solid #fde68a;color:#92400e;font-size:12px;">
+            Resend API belum aktif / API Key belum diisi.
+            @if (auth()->user()?->isAdmin())
+              <a href="{{ route('settings.resend') }}" style="color:#b45309;font-weight:700;">Atur Resend API</a>
+            @endif
+          </div>
+        @elseif (! ($activeDomainCanSend ?? false))
+          <div style="padding:8px 10px;border-radius:8px;background:#fee2e2;border:1px solid #fecaca;color:#991b1b;font-size:12px;">
+            Domain <strong>{{ $activeAddress->domain }}</strong> belum terdaftar / verified di Resend. Kirim email dinonaktifkan.
+            @if (auth()->user()?->isAdmin())
+              <a href="{{ route('settings.domains') }}" style="color:#b91c1c;font-weight:700;">Sinkronkan Domain</a>
+            @endif
+          </div>
+        @endif
+
+        <div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid #e2e8f0;padding-bottom:6px;font-size:12.5px;">
+          <span style="color:#64748b;width:62px;flex-shrink:0;">Dari</span>
+          <span class="font-mono" style="font-weight:600;color:#0f172a;">{{ $activeAddress->full_address }}</span>
+        </div>
+
+        <div style="display:flex;align-items:flex-start;gap:8px;border-bottom:1px solid #e2e8f0;padding-bottom:6px;">
+          <label for="compose-to" style="color:#64748b;width:62px;flex-shrink:0;font-size:12.5px;padding-top:6px;">Kepada</label>
+          <textarea
+            id="compose-to"
+            name="to"
+            rows="2"
+            placeholder="email1@domain.com, email2@domain.com (pisahkan koma/baris)"
+            class="font-mono"
+            style="flex:1;border:0;outline:none;resize:vertical;font-size:12.5px;padding:4px 0;min-height:36px;"
+          >{{ old('to') }}</textarea>
+        </div>
+
+        @if (($contactCategories ?? collect())->isNotEmpty() || ($contacts ?? collect())->isNotEmpty())
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;">
+            @if (($contactCategories ?? collect())->isNotEmpty())
+              <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
+                <span style="font-size:11.5px;font-weight:600;color:#475569;">Kategori:</span>
+                @foreach ($contactCategories as $cat)
+                  <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;background:#fff;border:1px solid #cbd5e1;padding:2px 7px;border-radius:999px;cursor:pointer;">
+                    <input type="checkbox" name="category_ids[]" value="{{ $cat->id }}" />
+                    <span>{{ $cat->name }} ({{ $cat->contacts_count }})</span>
+                  </label>
+                @endforeach
+              </div>
+            @endif
+            @if (($contacts ?? collect())->isNotEmpty())
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span style="font-size:11.5px;font-weight:600;color:#475569;flex-shrink:0;">Kontak:</span>
+                <select name="contact_ids[]" id="compose-contacts" multiple style="flex:1;font-size:12px;border:1px solid #cbd5e1;border-radius:6px;padding:2px 4px;max-height:72px;">
+                  @foreach ($contacts as $c)
+                    <option value="{{ $c->id }}">{{ $c->name ? $c->name.' <'.$c->email.'>' : $c->email }}{{ $c->organization ? ' — '.$c->organization : '' }}</option>
+                  @endforeach
+                </select>
+              </div>
+            @endif
+          </div>
+        @endif
+
+        @if (($emailTemplates ?? collect())->isNotEmpty())
+          <div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid #e2e8f0;padding-bottom:6px;">
+            <label for="compose-template" style="color:#64748b;width:62px;flex-shrink:0;font-size:12.5px;">Template</label>
+            <select id="compose-template" class="field-control" style="flex:1;height:32px;font-size:12.5px;">
+              <option value="">-- Pilih Template (Opsional) --</option>
+              @foreach ($emailTemplates as $tpl)
+                <option value="{{ $tpl->id }}" data-subject="{{ $tpl->subject }}" data-body="{{ $tpl->body }}">{{ $tpl->name }}</option>
+              @endforeach
+            </select>
+          </div>
+        @endif
+
+        <div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid #e2e8f0;padding-bottom:6px;">
+          <label for="compose-subject" style="color:#64748b;width:62px;flex-shrink:0;font-size:12.5px;">Subjek</label>
+          <input type="text" id="compose-subject" name="subject" value="{{ old('subject') }}" placeholder="Judul email (mendukung @{{nama}}, @{{organisasi}})" required style="flex:1;border:0;outline:none;font-size:13px;padding:4px 0;" />
+        </div>
+
+        <textarea
+          id="compose-body"
+          name="body"
+          rows="8"
+          placeholder="Tulis isi pesan di sini... Variabel otomatis diganti per penerima: @{{nama}}, @{{organisasi}}, @{{email}}, @{{jabatan}}, @{{telepon}}, @{{tanggal}}"
+          required
+          style="width:100%;border:0;outline:none;resize:vertical;font-family:inherit;font-size:13px;line-height:1.5;min-height:140px;"
+        >{{ old('body') }}</textarea>
+
+        <div style="display:flex;align-items:center;gap:8px;border-top:1px solid #f1f5f9;padding-top:8px;flex-wrap:wrap;">
+          <label for="compose-attachments" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#475569;cursor:pointer;padding:4px 10px;border:1px solid #cbd5e1;border-radius:7px;background:#f8fafc;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            <span>Lampiran (maks. 5 MB/file)</span>
+          </label>
+          <input type="file" id="compose-attachments" name="attachments[]" multiple style="display:none;" />
+          <span id="compose-att-list" style="font-size:11.5px;color:#64748b;"></span>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid #e2e8f0;flex-wrap:wrap;">
+          <span style="font-size:11px;color:#64748b;">
+            Variabel: <code>@{{nama}}</code> <code>@{{organisasi}}</code>
+          </span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" class="btn-secondary" id="btn-cancel-compose-modal" style="height:34px;padding:0 10px;font-size:12.5px;">Tutup</button>
+            <button type="submit" class="btn-secondary" id="btn-save-draft" style="height:34px;padding:0 12px;font-size:12.5px;">Simpan Draft</button>
+            <button
+              type="submit"
+              class="btn-primary"
+              id="btn-submit-send"
+              style="height:34px;padding:0 18px;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;"
+              @disabled(! ($canSendFromActiveDomain ?? false))
+            >
+              <span id="btn-submit-send-label">Kirim</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <script>
+      (function () {
+        const dock = document.getElementById('compose-dock');
+        const bodyWrap = document.getElementById('compose-dock-body');
+        const head = document.getElementById('compose-dock-head');
+        const fab = document.getElementById('btn-compose-email');
+        const btnReply = document.getElementById('btn-reply-email');
+        const btnEditDraft = document.getElementById('btn-edit-draft');
+        const btnMin = document.getElementById('btn-min-compose');
+        const btnExpand = document.getElementById('btn-expand-compose');
+        const btnClose = document.getElementById('btn-close-compose-modal');
+        const btnCancel = document.getElementById('btn-cancel-compose-modal');
+        const btnSaveDraft = document.getElementById('btn-save-draft');
+        const btnSend = document.getElementById('btn-submit-send');
+        const btnSendLabel = document.getElementById('btn-submit-send-label');
+        const actionInput = document.getElementById('compose-action');
+        const draftIdInput = document.getElementById('compose-draft-id');
+        const titleEl = document.getElementById('compose-modal-title');
+        const toInput = document.getElementById('compose-to');
+        const subjectInput = document.getElementById('compose-subject');
+        const bodyInput = document.getElementById('compose-body');
+        const tplSelect = document.getElementById('compose-template');
+        const attInput = document.getElementById('compose-attachments');
+        const attList = document.getElementById('compose-att-list');
+
+        let minimized = false;
+        let expanded = false;
+        let submitting = false;
+
+        const applyDockSize = () => {
+          if (!dock || !bodyWrap) return;
+          bodyWrap.style.display = minimized ? 'none' : 'flex';
+          dock.style.width = (expanded && !minimized) ? '760px' : '520px';
+          dock.style.right = '24px';
+          dock.style.bottom = '0';
+        };
+
+        const openDock = (opts = {}) => {
+          if (!dock) return;
+          if (titleEl) titleEl.textContent = opts.title || 'Pesan Baru';
+          if (draftIdInput) draftIdInput.value = opts.draftId || '';
+          if (toInput && typeof opts.to === 'string') toInput.value = opts.to;
+          if (subjectInput && typeof opts.subject === 'string') subjectInput.value = opts.subject;
+          if (bodyInput && typeof opts.body === 'string') bodyInput.value = opts.body;
+          minimized = false;
+          dock.style.display = 'flex';
+          if (fab) fab.style.display = 'none';
+          applyDockSize();
+        };
+
+        const closeDock = () => {
+          if (dock) dock.style.display = 'none';
+          if (fab) fab.style.display = 'inline-flex';
+        };
+
+        fab?.addEventListener('click', () => openDock({ title: 'Pesan Baru', draftId: '', to: '', subject: '' }));
+        btnReply?.addEventListener('click', () => openDock({
+          title: 'Balas Email',
+          draftId: '',
+          to: btnReply.dataset.to || '',
+          subject: btnReply.dataset.subject || '',
+        }));
+        btnEditDraft?.addEventListener('click', () => openDock({
+          title: 'Edit Draft',
+          draftId: btnEditDraft.dataset.draftId || '',
+          to: btnEditDraft.dataset.to || '',
+          subject: btnEditDraft.dataset.subject || '',
+          body: btnEditDraft.dataset.body || '',
+        }));
+        btnMin?.addEventListener('click', (e) => { e.stopPropagation(); minimized = !minimized; applyDockSize(); });
+        btnExpand?.addEventListener('click', (e) => { e.stopPropagation(); expanded = !expanded; minimized = false; applyDockSize(); });
+        head?.addEventListener('click', () => { minimized = !minimized; applyDockSize(); });
+        btnClose?.addEventListener('click', (e) => { e.stopPropagation(); closeDock(); });
+        btnCancel?.addEventListener('click', closeDock);
+
+        attInput?.addEventListener('change', () => {
+          if (!attList) return;
+          const files = Array.from(attInput.files || []);
+          attList.textContent = files.length
+            ? files.map((f) => `${f.name} (${(f.size / 1024).toFixed(0)} KB)`).join(', ')
+            : '';
+        });
+
+        btnSaveDraft?.addEventListener('click', () => {
+          if (actionInput) actionInput.value = 'draft';
+        });
+        btnSend?.addEventListener('click', () => {
+          if (actionInput) actionInput.value = 'send';
+        });
+
+        bodyWrap?.addEventListener('submit', (e) => {
+          if (submitting) {
+            e.preventDefault();
+            return;
+          }
+          submitting = true;
+          const isDraft = actionInput?.value === 'draft';
+          if (btnSend) {
+            btnSend.disabled = true;
+            btnSend.style.opacity = '0.7';
+            btnSend.style.cursor = 'wait';
+          }
+          if (btnSaveDraft) {
+            btnSaveDraft.disabled = true;
+            btnSaveDraft.style.opacity = '0.7';
+          }
+          if (btnSendLabel) {
+            btnSendLabel.textContent = isDraft ? 'Menyimpan...' : 'Mengirim...';
+          }
+        });
+
+        tplSelect?.addEventListener('change', () => {
+          const opt = tplSelect.options[tplSelect.selectedIndex];
+          if (!opt || !opt.value) return;
+          if (subjectInput) subjectInput.value = opt.dataset.subject || '';
+          if (bodyInput) bodyInput.value = opt.dataset.body || '';
+        });
+      })();
+    </script>
   @else
     <div class="card" style="margin-top:16px;padding:40px;text-align:center;color:var(--muted-text);">
       Ketik nama alamat custom di atas (misalnya <strong>tokopedia</strong> atau <strong>github-test</strong>) atau klik <strong>Generate</strong>, lalu tekan <strong>Buat / Buka Alamat</strong>.

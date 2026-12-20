@@ -11,13 +11,23 @@ class Message extends Model
 {
     use HasFactory;
 
+    public const DIRECTION_INBOUND = 'inbound';
+
+    public const DIRECTION_OUTBOUND = 'outbound';
+
+    public const DIRECTION_DRAFT = 'draft';
+
     protected $fillable = [
         'address_id',
+        'direction',
         'idempotency_key',
         'message_id',
+        'provider_message_id',
         'from_addr',
+        'to_addr',
         'subject',
         'received_at',
+        'sent_at',
         'text_body',
         'html_body',
         'raw_size',
@@ -29,9 +39,20 @@ class Message extends Model
     {
         return [
             'received_at' => 'datetime',
+            'sent_at' => 'datetime',
             'raw_size' => 'integer',
             'is_read' => 'boolean',
         ];
+    }
+
+    public function isOutbound(): bool
+    {
+        return $this->direction === self::DIRECTION_OUTBOUND;
+    }
+
+    public function isDraft(): bool
+    {
+        return $this->direction === self::DIRECTION_DRAFT;
     }
 
     public function address(): BelongsTo

@@ -6,6 +6,7 @@ use App\Models\Address;
 use App\Models\MailDomain;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\ResendMailService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,7 @@ class SettingsController extends Controller
         return match ($request->query('tab')) {
             'users' => redirect()->route('settings.users'),
             'domains' => redirect()->route('settings.domains'),
+            'resend' => redirect()->route('settings.resend'),
             default => redirect()->route('settings.sso'),
         };
     }
@@ -41,6 +43,77 @@ class SettingsController extends Controller
     public function domains(): View
     {
         return $this->renderPage('domains');
+    }
+
+    public function resend(): View
+    {
+        return $this->renderPage('resend');
+    }
+
+    public function updateResend(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'enabled' => ['nullable', 'boolean'],
+            'api_key' => ['nullable', 'string', 'max:255'],
+            'clear_api_key' => ['nullable', 'boolean'],
+            'default_from_name' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $pairs = [
+            'resend.enabled' => $request->boolean('enabled') ? '1' : '0',
+            'resend.default_from_name' => trim((string) ($validated['default_from_name'] ?? '')),
+        ];
+
+        $typedKey = trim((string) ($validated['api_key'] ?? ''));
+        if ($request->boolean('clear_api_key')) {
+            $pairs['resend.api_key'] = '';
+        } elseif ($typedKey !== '') {
+            $pairs['resend.api_key'] = $typedKey;
+        }
+
+        Setting::setMany($pairs, 0);
+
+        return redirect()
+            ->route('settings.resend')
+            ->with('toast', 'Pengaturan Resend API berhasil disimpan.');
+    }
+
+    public function testResend(Request $request, ResendMailService $resend): JsonResponse
+    {
+        $validated = $request->validate([
+            'api_key' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        try {
+            $result = $resend->testConnection($validated['api_key'] ?? null);
+
+            return response()->json($result, $result['ok'] ? 200 : 422);
+        } catch (Throwable $e) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Error menghubungi server Resend: '.$e->getMessage(),
+                'domains' => [],
+            ], 502);
+        }
+    }
+
+    public function syncResendDomains(Request $request, ResendMailService $resend): RedirectResponse
+    {
+        $redirectTab = $request->input('redirect_to') === 'domains' ? 'settings.domains' : 'settings.resend';
+
+        try {
+            $result = $resend->syncDomains();
+
+            if (! $result['ok']) {
+                return redirect()->route($redirectTab)->with('error', $result['message']);
+            }
+
+            return redirect()->route($redirectTab)->with('toast', $result['message']);
+        } catch (Throwable $e) {
+            return redirect()
+                ->route($redirectTab)
+                ->with('error', 'Gagal sinkronisasi domain Resend: '.$e->getMessage());
+        }
     }
 
     private function renderPage(string $tab): View
@@ -70,6 +143,8 @@ class SettingsController extends Controller
                 return $d;
             });
 
+        $resendCfg = ResendMailService::resolveConfig();
+
         return view('settings', [
             'activeNav' => 'settings.'.$tab,
             'activeTab' => $tab,
@@ -84,6 +159,12 @@ class SettingsController extends Controller
                 'masked_api_key' => $cfg['api_key'] !== '' ? '••••'.substr($cfg['api_key'], -4) : '',
                 'callback_token_url' => route('sso.callback'),
                 'callback_oidc_url' => route('sso.oidc.callback'),
+            ],
+            'resendSettings' => [
+                'enabled' => $resendCfg['enabled'],
+                'has_api_key' => $resendCfg['api_key'] !== '',
+                'masked_api_key' => $resendCfg['api_key'] !== '' ? '••••'.substr($resendCfg['api_key'], -4) : '',
+                'default_from_name' => $resendCfg['default_from_name'],
             ],
             'users' => $users,
             'userStats' => $userStats,

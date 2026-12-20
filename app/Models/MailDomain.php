@@ -14,6 +14,9 @@ class MailDomain extends Model
         'is_active',
         'is_default',
         'notes',
+        'resend_domain_id',
+        'resend_status',
+        'resend_synced_at',
     ];
 
     protected function casts(): array
@@ -21,7 +24,30 @@ class MailDomain extends Model
         return [
             'is_active' => 'boolean',
             'is_default' => 'boolean',
+            'resend_synced_at' => 'datetime',
         ];
+    }
+
+    public function isRegisteredInResend(): bool
+    {
+        return ! empty($this->resend_domain_id) || ! empty($this->resend_status);
+    }
+
+    public function canSendViaResend(): bool
+    {
+        return $this->is_active && strtolower((string) $this->resend_status) === 'verified';
+    }
+
+    public static function canDomainSend(string $domain): bool
+    {
+        $normalized = strtolower(trim($domain));
+        if ($normalized === '') {
+            return false;
+        }
+
+        $row = static::query()->where('domain', $normalized)->first();
+
+        return $row !== null && $row->canSendViaResend();
     }
 
     /**

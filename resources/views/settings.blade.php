@@ -4,6 +4,7 @@
   $pageMeta = match ($activeTab) {
       'users' => ['title' => 'Manajemen User', 'sub' => 'Kelola user lokal dan impor akun karyawan dari app.damaijaya.my.id'],
       'domains' => ['title' => 'Domain Email', 'sub' => 'Kelola daftar domain yang dapat dipakai untuk membuat alamat inbox permanen'],
+      'resend' => ['title' => 'Resend API', 'sub' => 'Konfigurasi API Key Resend untuk mengirim dan membalas email keluar'],
       default => ['title' => 'SSO & API', 'sub' => 'Konfigurasi Single Sign-On dan sinkronisasi API app.damaijaya.my.id'],
   };
 @endphp
@@ -48,6 +49,13 @@
           <span class="sidebar-link-arrow">&rarr;</span>
         @else
           <span class="sidebar-link-badge">{{ $domains->count() }}</span>
+        @endif
+      </a>
+      <a href="{{ route('settings.resend') }}" class="sidebar-link {{ $activeTab === 'resend' ? 'active' : '' }}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        <span>Resend API</span>
+        @if ($activeTab === 'resend')
+          <span class="sidebar-link-arrow">&rarr;</span>
         @endif
       </a>
     </div>
@@ -440,6 +448,14 @@
         </label>
         <button type="submit" class="btn-primary">Tambah Domain</button>
       </form>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border-subtle,#eef2f6);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <span style="font-size:12.5px;color:var(--muted-text);">Hanya domain yang terdaftar &amp; <strong>verified</strong> di Resend yang dapat mengirim email.</span>
+        <form method="POST" action="{{ route('settings.resend.sync-domains') }}" style="margin:0;">
+          @csrf
+          <input type="hidden" name="redirect_to" value="domains" />
+          <button type="submit" class="btn-secondary" style="height:34px;padding:0 14px;font-size:12.5px;">Sinkronkan Domain dari Resend</button>
+        </form>
+      </div>
     </div>
 
     <div class="card" style="padding:0;overflow:hidden;">
@@ -448,6 +464,7 @@
           <tr>
             <th>Domain</th>
             <th>Status</th>
+            <th>Status Kirim (Resend)</th>
             <th>Alamat</th>
             <th>Catatan</th>
             <th style="text-align:right;">Aksi</th>
@@ -466,6 +483,15 @@
                 <span class="tm-badge {{ $d->is_active ? 'is-green' : 'is-muted' }}">
                   {{ $d->is_active ? 'Aktif' : 'Nonaktif' }}
                 </span>
+              </td>
+              <td>
+                @if ($d->canSendViaResend())
+                  <span class="tm-badge is-green">Verified (Bisa Kirim)</span>
+                @elseif ($d->isRegisteredInResend())
+                  <span class="tm-badge is-orange">{{ ucfirst((string) $d->resend_status) }} (Belum Verified)</span>
+                @else
+                  <span class="tm-badge is-muted">Tidak di Resend (Disabled)</span>
+                @endif
               </td>
               <td>{{ $d->addresses_count ?? 0 }}</td>
               <td style="color:var(--muted-text);">{{ $d->notes ?: '-' }}</td>
@@ -498,11 +524,87 @@
             </tr>
           @empty
             <tr>
-              <td colspan="5" style="padding:24px;text-align:center;color:var(--muted-text);">Belum ada domain terdaftar.</td>
+              <td colspan="6" style="padding:24px;text-align:center;color:var(--muted-text);">Belum ada domain terdaftar.</td>
             </tr>
           @endforelse
         </tbody>
       </table>
+    </div>
+  @elseif ($activeTab === 'resend')
+    <div class="panel-card" style="padding:22px;max-width:760px;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
+        <div>
+          <h2 style="margin:0;font-size:16px;font-weight:700;color:var(--heading);">Konfigurasi Resend API</h2>
+          <p style="margin:4px 0 0;font-size:12.5px;color:var(--muted-text);">Digunakan untuk mengirim email baru dan membalas email masuk dari alamat domain yang terverifikasi di Resend.</p>
+        </div>
+        <span class="status-pill {{ $resendSettings['enabled'] && $resendSettings['has_api_key'] ? 'is-ok' : '' }}" style="font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:{{ $resendSettings['enabled'] && $resendSettings['has_api_key'] ? '#dcfce7;color:#166534' : '#f1f5f9;color:#475569' }};">
+          {{ $resendSettings['enabled'] && $resendSettings['has_api_key'] ? 'Aktif' : 'Belum Aktif' }}
+        </span>
+      </div>
+
+      <form method="POST" action="{{ route('settings.resend.update') }}" style="display:flex;flex-direction:column;gap:16px;">
+        @csrf
+
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13.5px;font-weight:600;color:#1e293b;">
+          <input type="checkbox" name="enabled" value="1" {{ $resendSettings['enabled'] ? 'checked' : '' }} style="width:16px;height:16px;" />
+          <span>Aktifkan pengiriman email melalui Resend</span>
+        </label>
+
+        <div class="tm-form-group">
+          <label for="resend-api-key">Resend API Key</label>
+          <input
+            type="password"
+            id="resend-api-key"
+            name="api_key"
+            class="field-control font-mono"
+            placeholder="{{ $resendSettings['has_api_key'] ? 'Tersimpan: '.$resendSettings['masked_api_key'].' (kosongkan jika tidak diubah)' : 're_xxxxxxxxxxxxxxxxxxxxxxxxx' }}"
+            autocomplete="new-password"
+          />
+          @if ($resendSettings['has_api_key'])
+            <label style="display:flex;align-items:center;gap:6px;font-weight:500;font-size:12px;color:#64748b;margin-top:2px;">
+              <input type="checkbox" name="clear_api_key" value="1" />
+              <span>Hapus API Key yang tersimpan</span>
+            </label>
+          @endif
+        </div>
+
+        <div class="tm-form-group">
+          <label for="resend-from-name">Nama Pengirim Default (Opsional)</label>
+          <input
+            type="text"
+            id="resend-from-name"
+            name="default_from_name"
+            value="{{ old('default_from_name', $resendSettings['default_from_name']) }}"
+            class="field-control"
+            placeholder="Contoh: Mail Damai Jaya"
+          />
+          <span style="font-size:12px;color:var(--muted-text);">Jika dikosongkan, akan menggunakan label alamat email aktif (jika ada).</span>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:6px;">
+          <button type="submit" class="btn-primary" style="height:38px;padding:0 18px;font-size:13px;">Simpan Pengaturan</button>
+          <button type="button" class="btn-secondary" id="btn-test-resend" style="height:38px;padding:0 16px;font-size:13px;">Test Koneksi Resend</button>
+          <span id="resend-test-result" style="font-size:12.5px;"></span>
+        </div>
+      </form>
+
+      <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border-subtle,#eef2f6);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <span style="font-size:12.5px;color:var(--muted-text);">Sinkronkan daftar domain dari akun Resend ke tabel <strong>Domain Email</strong> aplikasi. Hanya domain <strong>verified</strong> di Resend yang boleh mengirim email.</span>
+        <form method="POST" action="{{ route('settings.resend.sync-domains') }}" style="margin:0;">
+          @csrf
+          <input type="hidden" name="redirect_to" value="resend" />
+          <button type="submit" class="btn-secondary" style="height:36px;padding:0 14px;font-size:12.5px;">Sinkronkan Domain dari Resend</button>
+        </form>
+      </div>
+
+      <div style="margin-top:16px;padding:14px 16px;border-radius:10px;background:#f8fafc;border:1px solid var(--border);font-size:12.5px;color:#475569;line-height:1.6;">
+        <div style="font-weight:700;color:#0f172a;margin-bottom:4px;">Catatan Verifikasi Domain</div>
+        <ul style="margin:0;padding-left:18px;">
+          <li>Pastikan domain Anda sudah diverifikasi di dashboard <a href="https://resend.com/domains" target="_blank" rel="noopener" style="color:var(--primary,#ff6600);font-weight:600;">Resend Domains</a>.</li>
+          <li>DNS record SPF/DKIM dari Resend tidak bentrok dengan MX Cloudflare Email Routing untuk menerima email.</li>
+          <li>Fallback otomatis: jika API Key di sini kosong, aplikasi akan membaca <code>RESEND_API_KEY</code> dari file <code>.env</code>.</li>
+        </ul>
+      </div>
     </div>
   @endif
 @endsection
@@ -511,6 +613,34 @@
 <script>
   (function () {
     const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+    // Test Resend Connection
+    const testResendBtn = document.getElementById('btn-test-resend');
+    const testResendRes = document.getElementById('resend-test-result');
+    testResendBtn?.addEventListener('click', async () => {
+      testResendBtn.disabled = true;
+      if (testResendRes) { testResendRes.style.color = 'var(--muted-text)'; testResendRes.textContent = 'Menguji koneksi Resend...'; }
+      try {
+        const keyInput = document.getElementById('resend-api-key');
+        const res = await fetch('{{ route('settings.resend.test') }}', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+          body: JSON.stringify({ api_key: keyInput?.value || '' }),
+        });
+        const data = await res.json();
+        if (testResendRes) {
+          testResendRes.style.color = data.ok ? '#15803d' : '#b91c1c';
+          testResendRes.textContent = data.message || (data.ok ? 'Koneksi berhasil.' : 'Koneksi gagal.');
+        }
+      } catch (err) {
+        if (testResendRes) {
+          testResendRes.style.color = '#b91c1c';
+          testResendRes.textContent = 'Gagal menghubungi server aplikasi.';
+        }
+      } finally {
+        testResendBtn.disabled = false;
+      }
+    });
 
     // Test SSO Connection
     const testBtn = document.getElementById('btn-test-sso');

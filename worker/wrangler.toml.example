@@ -1,0 +1,18 @@
+name = "tempmail-ingest"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+[vars]
+INGEST_URL = "https://ingest.example.com/api/ingest"
+MAX_ATTACHMENT_BYTES = "5242880"
+
+[[d1_databases]]
+binding = "OUTBOX_DB"
+database_name = "tempmail-outbox"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+# Set secrets via Wrangler CLI (never commit secrets):
+# npx wrangler secret put INGEST_HMAC_SECRET
